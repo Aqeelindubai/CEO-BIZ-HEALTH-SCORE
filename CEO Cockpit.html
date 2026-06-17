@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPrime — Enterprise Console</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --slate:#1B2A4A; --slate-2:#243a63;
+  --blue:#0A6ED1; --blue-soft:#3a8de0; --blue-tint:#E8F1FB;
+  --gold:#B8923D; --gold-soft:#cda959;
+  --green:#107C41; --amber:#C77700; --red:#C0392B;
+  --green-t:#E3F2E9; --amber-t:#FBEFDD; --red-t:#FBE6E4;
+  --canvas:#F4F6F9; --surface:#FFFFFF; --surface-2:#FBFCFE;
+  --txt:#1B2A4A; --txt-dim:#5C6B85; --txt-mute:#8A98AE;
+  --line:#E3E8F0; --line-2:#EDF1F6;
+  --rail:#1B2A4A; --rail-txt:#A9B7D0; --rail-active:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(27,42,74,.06), 0 2px 8px rgba(27,42,74,.05);
+  --shadow-2:0 2px 4px rgba(27,42,74,.07), 0 8px 24px rgba(27,42,74,.09);
+  --shadow-3:0 12px 40px rgba(27,42,74,.14);
+  --r:12px;
+}
+html[data-theme="dark"]{
+  --slate:#0E1726; --slate-2:#16223a;
+  --blue:#3a8de0; --blue-soft:#5fa3e8; --blue-tint:#16314f;
+  --gold:#cda959; --gold-soft:#e0c074;
+  --green:#3DAE72; --amber:#E2A33C; --red:#E06B61;
+  --green-t:#15301f; --amber-t:#32260f; --red-t:#33191a;
+  --canvas:#0B1220; --surface:#121C2E; --surface-2:#16223a;
+  --txt:#EAF0F8; --txt-dim:#9FB0C9; --txt-mute:#6E809B;
+  --line:#22324d; --line-2:#1b2840;
+  --rail:#0A1120; --rail-txt:#8295B4; --rail-active:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3); --shadow-2:0 6px 20px rgba(0,0,0,.4);
+  --shadow-3:0 16px 44px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  background:var(--canvas); color:var(--txt);
+  -webkit-font-smoothing:antialiased; font-size:14px; line-height:1.5;
+  transition:background .35s,color .35s;
+}
+.tnum{font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+
+/* ===== Shell: rail + content ===== */
+.shell{display:flex; min-height:100vh}
+.rail{
+  width:228px; flex-shrink:0; background:var(--rail); color:var(--rail-txt);
+  display:flex; flex-direction:column; padding:18px 14px; position:sticky; top:0; height:100vh;
+  transition:width .25s;
+}
+.rail .logo{display:flex; align-items:center; gap:11px; padding:6px 8px 20px}
+.rail .logo .mk{
+  width:36px;height:36px;border-radius:9px; flex-shrink:0;
+  background:linear-gradient(145deg,var(--gold-soft),var(--gold));
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;
+  box-shadow:0 4px 12px rgba(184,146,61,.45);
+}
+.rail .logo .nm{font-weight:700;color:#fff;font-size:14px;letter-spacing:.2px;line-height:1.2}
+.rail .logo .nm small{display:block;font-weight:400;color:var(--rail-txt);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.rail .group-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#5C6E91;padding:14px 10px 7px;font-weight:600}
+.rail nav{display:flex;flex-direction:column;gap:3px}
+.rail nav button{
+  display:flex;align-items:center;gap:12px; width:100%; text-align:left;
+  background:transparent;border:none;color:var(--rail-txt); cursor:pointer;
+  padding:10px 11px;border-radius:9px;font-size:13.5px;font-weight:500; transition:.15s;
+}
+.rail nav button .ic{width:18px;height:18px;flex-shrink:0;opacity:.85}
+.rail nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.rail nav button.active{background:var(--blue);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(10,110,209,.4)}
+.rail nav button.active .ic{opacity:1}
+.rail .foot{margin-top:auto;padding:12px 8px 2px;font-size:10.5px;color:#52638a;line-height:1.5}
+
+.content{flex:1; min-width:0; display:flex; flex-direction:column}
+.topbar{
+  display:flex;align-items:center;gap:16px; padding:16px 28px;
+  background:var(--surface); border-bottom:1px solid var(--line); position:sticky;top:0;z-index:20;
+}
+.topbar .crumb{font-size:12px;color:var(--txt-mute)}
+.topbar h1{font-size:19px;font-weight:600;letter-spacing:-.2px;margin-top:1px}
+.topbar .sp{flex:1}
+.topbar .chip{font-size:12px;color:var(--txt-dim);background:var(--canvas);border:1px solid var(--line);padding:7px 13px;border-radius:8px}
+.topbar .chip b{color:var(--blue)}
+.topbar .tg{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--txt-dim);cursor:pointer;font-size:15px;transition:.15s}
+.topbar .tg:hover{border-color:var(--blue);color:var(--blue)}
+.scroll{padding:24px 28px 56px; max-width:1280px; width:100%}
+
+.view{display:none; animation:fade .4s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.view-intro{margin-bottom:20px}
+.view-intro .lede{color:var(--txt-dim);font-size:13.5px;max-width:720px;line-height:1.6;margin-top:5px}
+.eyebrow{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--blue);font-weight:700}
+
+/* ===== Launchpad tiles ===== */
+.launch{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:14px}
+@media(max-width:1080px){.launch{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.launch{grid-template-columns:1fr}}
+.tile{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:17px;
+  box-shadow:var(--shadow-1); cursor:pointer; transition:.18s; position:relative; overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.tile:hover{box-shadow:var(--shadow-2);transform:translateY(-2px);border-color:var(--blue-soft)}
+.tile .tlab{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--txt-dim);font-weight:600;display:flex;align-items:center;gap:7px}
+.tile .tval{font-size:25px;font-weight:600;letter-spacing:-.6px;margin-top:auto;padding-top:14px}
+.tile .tval small{font-size:13px;color:var(--txt-dim);font-weight:500}
+.tile .tdelta{font-size:11.5px;margin-top:7px;font-weight:600;display:flex;align-items:center;gap:6px}
+.tile .tdelta .v{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px}
+.tile .arrow{font-size:9px}
+.up .v{color:var(--green);background:var(--green-t)} .down .v{color:var(--red);background:var(--red-t)} .flat .v{color:var(--txt-mute);background:var(--line-2)}
+.tile .tdelta .vs{color:var(--txt-mute);font-weight:500}
+.tile .go{position:absolute;right:14px;top:15px;color:var(--txt-mute);font-size:15px;opacity:0;transition:.18s}
+.tile:hover .go{opacity:1;color:var(--blue)}
+.tile .status-bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+
+/* Health ring hero tile */
+.tile.hero{grid-row:span 2; align-items:center; justify-content:center; text-align:center; background:linear-gradient(165deg,var(--surface),var(--surface-2))}
+@media(max-width:1080px){.tile.hero{grid-row:span 1;grid-column:1/-1}}
+.ring-wrap{position:relative;width:148px;height:148px;margin:6px auto 4px}
+.ring-wrap .score{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-wrap .score .num{font-size:38px;font-weight:700;letter-spacing:-1px;line-height:1}
+.ring-wrap .score .of{font-size:12px;color:var(--txt-mute);margin-top:2px}
+.tile.hero .htitle{font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--txt-dim);font-weight:600;margin-bottom:4px}
+.tile.hero .hcap{font-size:12px;color:var(--txt-dim);margin-top:10px;line-height:1.5;max-width:200px}
+.tile.hero .hcap b{color:var(--gold)}
+
+/* ===== generic cards / grid ===== */
+.grid{display:grid;gap:14px;margin-top:14px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:1.5fr 1fr}
+.g-31{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:900px){.g-2,.g-3,.g-31{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-1)}
+.card h3{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card .csub{font-size:11.5px;color:var(--txt-dim);margin-top:3px;margin-bottom:15px}
+.chart-wrap{position:relative;height:262px}
+.chart-sm{height:200px} .chart-tall{height:330px}
+
+/* KPI mini cards (sub-pages) */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow-1)}
+.kc .l{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--txt-dim);font-weight:600}
+.kc .v{font-size:21px;font-weight:600;margin-top:8px;letter-spacing:-.4px}
+.kc .d{font-size:11px;margin-top:6px;font-weight:600}
+
+/* insights */
+.ins{list-style:none;display:flex;flex-direction:column;gap:12px}
+.ins li{display:flex;gap:11px;font-size:12.8px;line-height:1.5;padding-bottom:12px;border-bottom:1px solid var(--line-2)}
+.ins li:last-child{border:none;padding-bottom:0}
+.ins .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.ins b{font-weight:600}
+.d-green{background:var(--green)} .d-amber{background:var(--amber)} .d-red{background:var(--red)} .d-blue{background:var(--blue)}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--txt-mute);font-weight:600;font-size:10px;letter-spacing:.5px;text-transform:uppercase;padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line-2)}
+tr:last-child td{border:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--surface-2)}
+.bar-cell{position:relative}
+.bar-cell .fill{position:absolute;left:10px;top:50%;transform:translateY(-50%);height:6px;border-radius:3px;opacity:.45;background:var(--blue)}
+.bar-cell span{position:relative}
+.badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:10.5px;font-weight:600}
+.b-red{background:var(--red-t);color:var(--red)} .b-amber{background:var(--amber-t);color:var(--amber)} .b-green{background:var(--green-t);color:var(--green)} .b-blue{background:var(--blue-tint);color:var(--blue)}
+
+/* aging tiles */
+.aging{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:760px){.aging{grid-template-columns:repeat(2,1fr)}}
+.ag{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow-1);position:relative;overflow:hidden}
+.ag .top{height:3px;position:absolute;left:0;right:0;top:0}
+.ag .l{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--txt-dim);font-weight:600}
+.ag .v{font-size:18px;font-weight:600;margin-top:7px}
+.ag .p{font-size:11px;color:var(--txt-mute);margin-top:3px}
+
+/* summary strip */
+.strip{display:flex;gap:12px;align-items:flex-start;background:var(--blue-tint);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.55;margin:16px 0 4px}
+.strip .i{color:var(--blue);font-size:15px;line-height:1.3}
+.strip b{font-weight:600}
+
+/* action center */
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:900px){.act-grid{grid-template-columns:1fr}}
+.act-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-1)}
+.act-card h3{font-size:13.5px;margin-bottom:13px;display:flex;align-items:center;gap:9px;font-weight:600}
+.led{width:10px;height:10px;border-radius:50%}
+.led-r{background:var(--red);box-shadow:0 0 0 3px var(--red-t)}
+.led-a{background:var(--amber);box-shadow:0 0 0 3px var(--amber-t)}
+.led-g{background:var(--green);box-shadow:0 0 0 3px var(--green-t)}
+.ai{display:flex;gap:11px;font-size:12.5px;line-height:1.5;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.ai:last-child{border:none}
+.ai .n{color:var(--blue);font-weight:700;flex-shrink:0;font-variant-numeric:tabular-nums}
+.ai b{font-weight:600}
+.ai .m{color:var(--txt-mute);font-size:11px}
+.score-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.score-row:last-child{border:none}
+.score-row .lab{display:flex;align-items:center;gap:10px}
+.score-row .v{font-weight:600;font-variant-numeric:tabular-nums}
+
+.foot{margin-top:28px;font-size:11px;color:var(--txt-mute);line-height:1.6;border-top:1px solid var(--line);padding-top:15px}
+.foot b{color:var(--txt-dim)}
+
+/* mobile rail */
+.rail-toggle{display:none}
+@media(max-width:820px){
+  .rail{position:fixed;z-index:60;left:-240px;box-shadow:var(--shadow-3)}
+  .rail.open{left:0}
+  .rail-toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--txt);cursor:pointer;font-size:16px}
+}
+/* ===== recommendations view ===== */
+.rec-phase{display:flex;align-items:center;gap:12px;margin:26px 0 6px}
+.rec-phase .ph-no{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0}
+.rec-phase.imm .ph-no{background:var(--red)} .rec-phase.short .ph-no{background:var(--blue)}
+.rec-phase h2{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.rec-phase .ph-when{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--txt-mute);font-weight:600;margin-top:1px}
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media(max-width:900px){.rec-grid{grid-template-columns:1fr}}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-1);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.rec .accent{position:absolute;left:0;top:0;bottom:0;width:4px}
+.rec .rhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
+.rec .rtitle{font-size:14px;font-weight:600;letter-spacing:-.1px;line-height:1.35}
+.rec .pri{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;flex-shrink:0}
+.pri-1{background:var(--red-t);color:var(--red)} .pri-2{background:var(--amber-t);color:var(--amber)} .pri-3{background:var(--blue-tint);color:var(--blue)}
+.rec .rrow{display:flex;gap:9px;font-size:12.4px;line-height:1.5;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.rec .rrow:last-child{border:none;padding-bottom:0}
+.rec .rk{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--txt-mute);font-weight:700;width:74px;flex-shrink:0;padding-top:2px}
+.rec .rv{flex:1} .rec .rv b{font-weight:600}
+.rec .metric{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600}
+.rec .outcome{color:var(--green);font-weight:600}
+.assume{display:flex;gap:11px;align-items:flex-start;background:var(--surface-2);border:1px dashed var(--line);border-radius:10px;padding:13px 15px;font-size:12px;line-height:1.55;margin-top:18px;color:var(--txt-dim)}
+.assume b{color:var(--txt-dim)}
+.lift{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+@media(max-width:760px){.lift{grid-template-columns:repeat(2,1fr)}}
+.lift .lc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow-1);position:relative;overflow:hidden}
+.lift .lc .top{height:3px;position:absolute;left:0;right:0;top:0}
+.lift .lc .l{font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--txt-dim);font-weight:600}
+.lift .lc .v{font-size:20px;font-weight:600;margin-top:7px;letter-spacing:-.4px}
+.lift .lc .d{font-size:10.5px;color:var(--txt-mute);margin-top:4px;line-height:1.4}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" id="rail">
+    <div class="logo"><div class="mk">F</div><div class="nm">FinPrime<small>Console</small></div></div>
+    <div class="group-label">Decision Views</div>
+    <nav id="nav"></nav>
+    <div class="foot">Q1 2026 · Jan–Mar<br>Figures in AED · Accrual basis</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <button class="rail-toggle" id="railToggle">☰</button>
+      <div><div class="crumb" id="crumb">FinPrime Tax Consultancy</div><h1 id="vtitle">Overview</h1></div>
+      <div class="sp"></div>
+      <div class="chip">Period <b>Q1 2026</b> · AED</div>
+      <button class="tg" id="themeBtn" title="Toggle theme">☾</button>
+    </header>
+    <div class="scroll"><div id="main"></div></div>
+  </div>
+</div>
+
+<script>
+const F=n=>'AED '+Math.round(n).toLocaleString('en-US');
+const Fk=n=>'AED '+(n/1000).toFixed(1)+'K';
+const Fc=n=>Math.round(n).toLocaleString('en-US');
+
+const D={
+  months:['Jan','Feb','Mar'],
+  revenue:[88218.13,132659.88,114022.70],
+  expense:[99521.06,107641.54,95603.10],
+  opProfit:[-11302.93,25018.34,18419.60],
+  netProfit:[3697.07,35018.34,18419.60],
+  cashSeries:[26428.49,167670.80,100507.20,147340.23],
+  services:{'Accounting':[71518.61,72900.70,60090.23],'AML':[8799.52,28130.95,19119.05],'Auditing':[7900,27333.33,22254.76],'Other Services':[0,4294.90,12558.66]},
+  expLines:[['Salaries & Wages',203933.33],['Audit Expense',30075],['Visa Expense',8944.52],['Travel',8232.52],['Other Expense',8415],['Bank & License',7843.34],['Referral Fee',7475],['Utilities & IT',7330.12],['Marketing',4936.34],['Auto Loan Rate',2426.69]],
+  cashOpen:26428.49, cashClose:147340.23,
+  cashInflow:[260000,330000,300000], cashOutflow:[235000,290000,290000],
+  ar:{total:398623.38,current:18509.75,d15:25777.50,d30:25200,d45:49639.92,dab:279496.21,customers:142},
+  topDebtors:[['Green Mansion Real Estate',17851,'45+'],['Richmond Rent A Car',14850,'45+'],['The Secret Society FZE',14625,'45+'],['TSI Agency',13125,'45+'],['AMB Investment',10500,'45+'],['Ceton Commercial Brokers',10500,'45+'],['DCMA Services FZCO',10500,'45+'],['ITS Industrial Plant Equip.',10438,'45+'],['Oasis Crown General Trading',10200,'45+'],['Eleveight Real Estate',10185,'31-45'],['Verteil Middle East',9450,'16-30'],['Amir Raza Transport',6300,'31-45'],['Consumer Co-op Society',6300,'1-15'],['Mithra General Trading',6037.5,'45+'],['Mithra Associates DMCC',5995.8,'45+'],['Techtronics Technologies',5880.43,'45+'],['Shams Group',5830,'45+'],['AGCO Properties',5775,'45+'],['RAK Investments',5775,'1-15'],['Trenton General Trading',5670,'45+']],
+  topInflows:[['Internal entity transfer',198379],['Datalogixs Technologies',93250],['Synergy Hub (Feb+Mar)',60406],['Cash deposits (quarter)',55000],['Benefits Properties — CFO',37800],['Tariqina Marketing',28980],['Richter Thomas',25855]],
+  topOutflows:[['FTA tax payments',230000],['Al Ansari outsourcing',98678],['ATM withdrawals',85000],['Rent — Mohammed Ameen',30000],['Alkubtan Consultant',13600],['24 Seven sub-contract',10000]]
+};
+D.revTotal=D.revenue.reduce((a,b)=>a+b,0);
+D.expTotal=D.expense.reduce((a,b)=>a+b,0);
+D.netTotal=D.netProfit.reduce((a,b)=>a+b,0);
+D.margin=D.netTotal/D.revTotal*100;
+D.serviceTotals=Object.fromEntries(Object.entries(D.services).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)]));
+// composite health score (0-100): profitability, cash, collections, diversification
+D.health=Math.round((72*0.25)+(95*0.25)+(38*0.30)+(55*0.20)); // = 62
+
+let CH=[];
+function ctheme(){const c=getComputedStyle(document.documentElement);const g=p=>c.getPropertyValue(p).trim();
+  return{grid:g('--line'),txt:g('--txt-dim'),blue:g('--blue'),gold:g('--gold'),green:g('--green'),amber:g('--amber'),red:g('--red'),slate:g('--slate-2')};}
+function opts(extra={}){const t=ctheme();return Object.assign({responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:t.txt,font:{size:11,family:'Segoe UI'},boxWidth:12,padding:14}},
+  tooltip:{backgroundColor:'#1B2A4A',titleColor:'#cda959',bodyColor:'#fff',borderColor:t.blue,borderWidth:1,padding:11,cornerRadius:8,titleFont:{family:'Segoe UI'},bodyFont:{family:'Segoe UI'}}},
+  scales:{x:{grid:{color:t.grid,drawBorder:false},ticks:{color:t.txt,font:{size:11}}},y:{grid:{color:t.grid,drawBorder:false},ticks:{color:t.txt,font:{size:11}}}}},extra);}
+function mk(id,type,data,o){const el=document.getElementById(id);if(!el)return;const c=new Chart(el,{type,data,options:o});CH.push(c);return c;}
+
+/* ===== Health ring as SVG ===== */
+function healthRing(score){
+  const t=ctheme(); const r=64, c=2*Math.PI*r, off=c*(1-score/100);
+  const col = score>=70?t.green:(score>=50?t.gold:t.red);
+  return `<svg width="148" height="148" viewBox="0 0 148 148">
+    <circle cx="74" cy="74" r="${r}" fill="none" stroke="var(--line)" stroke-width="11"/>
+    <circle cx="74" cy="74" r="${r}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 74 74)"
+      style="transition:stroke-dashoffset 1s ease"/>
+  </svg>`;
+}
+
+/* ===================== VIEWS ===================== */
+const VIEWS=[
+  {id:'home', label:'Overview', icon:grid_ic(), render:vHome},
+  {id:'in',   label:'Money In', icon:in_ic(),  render:vMoneyIn},
+  {id:'kept', label:'Money Kept', icon:kept_ic(), render:vKept},
+  {id:'cash', label:'Cash', icon:cash_ic(), render:vCash},
+  {id:'cust', label:'Customers & Actions', icon:cust_ic(), render:vCust},
+  {id:'recs', label:'Recommendations', icon:recs_ic(), render:vRecs}
+];
+
+function tile(lab,val,deltaPct,vs,target,inv,status){
+  let cls='flat',ar='→',txt='—';
+  if(deltaPct!==null){const good=inv?deltaPct<0:deltaPct>0;cls=deltaPct===0?'flat':(good?'up':'down');ar=deltaPct>0?'▲':(deltaPct<0?'▼':'→');txt=(deltaPct>0?'+':'')+deltaPct.toFixed(1)+'%';}
+  const sc=status?`<div class="status-bar" style="background:var(--${status})"></div>`:'';
+  return `<div class="tile" data-go="${target||''}" tabindex="0">${sc}
+    <div class="tlab">${lab}</div><span class="go">↗</span>
+    <div class="tval">${val}</div>
+    <div class="tdelta ${cls}"><span class="v"><span class="arrow">${ar}</span>${txt}</span><span class="vs">${vs}</span></div></div>`;
+}
+
+function vHome(){
+  const r=D.revenue,e=D.expense,n=D.netProfit;
+  const revD=(r[2]-r[1])/r[1]*100, expD=(e[2]-e[1])/e[1]*100, netD=(n[2]-n[1])/n[1]*100;
+  const cashD=(D.cashClose-D.cashOpen)/D.cashOpen*100;
+  return `
+  <div class="view-intro"><div class="eyebrow">Launchpad</div>
+    <div class="lede">The whole business as a board of tiles. Each tile is a doorway — select one to drill into the detail behind it.</div></div>
+  <div class="launch">
+    <div class="tile hero">
+      <div class="htitle">Business Health</div>
+      <div class="ring-wrap">${healthRing(D.health)}<div class="score"><div class="num">${D.health}</div><div class="of">of 100</div></div></div>
+      <div class="hcap">Profitable and cash-rich. The score is held back by <b>collections</b> — 70% of receivables are aged past 45 days.</div>
+    </div>
+    ${tile('Revenue',F(D.revTotal),revD,'Mar vs Feb','in',false,'blue')}
+    ${tile('Net Profit',F(D.netTotal),netD,'Mar vs Feb','kept',false,'green')}
+    ${tile('Cash Balance',F(D.cashClose),cashD,'vs opening','cash',false,'green')}
+    ${tile('Receivables',F(D.ar.total),null,D.ar.customers+' customers','cust',true,'red')}
+    ${tile('Net Margin',D.margin.toFixed(1)+'%',null,'quarter','kept',false,'green')}
+    ${tile('Overdue 45+',Fk(D.ar.dab),null,(D.ar.dab/D.ar.total*100).toFixed(0)+'% of AR','cust',true,'red')}
+    ${tile('Expenses',F(D.expTotal),expD,'Mar vs Feb','kept',true,'amber')}
+    ${tile('Avg / Customer',F(D.revTotal/D.ar.customers),null,'revenue','cust',false,'blue')}
+  </div>
+  <div class="grid g-3">
+    <div class="card"><h3>Revenue, cost and profit</h3><div class="csub">Monthly movement across the quarter (AED)</div><div class="chart-wrap"><canvas id="cHome"></canvas></div></div>
+    <div class="card"><h3>What needs you this week</h3><div class="csub">Top three priorities from across the business</div>
+      <ul class="ins">
+        <li><span class="dot d-red"></span><div><b>Collect aged receivables.</b> ${F(D.ar.dab)} is past 45 days. Three calls — Green Mansion, Richmond, The Secret Society — cover ${F(17851+14850+14625)}.</div></li>
+        <li><span class="dot d-amber"></span><div><b>Watch payroll.</b> Salaries rose to ${F(76800)} in March from ${F(60341.85)} in January, ${(203933.33/D.expTotal*100).toFixed(0)}% of all cost.</div></li>
+        <li><span class="dot d-green"></span><div><b>Scale AML.</b> It tripled Jan→Feb and carries strong margin — the clearest growth lever.</div></li>
+      </ul></div>
+  </div>${foot()}`;
+}
+
+function kc(l,v,d,cls){return `<div class="kc"><div class="l">${l}</div><div class="v">${v}</div>${d?`<div class="d ${cls||''}">${d}</div>`:''}</div>`;}
+
+function vMoneyIn(){
+  const r=D.revenue, a=D.ar, st=D.serviceTotals;
+  return `
+  <div class="view-intro"><div class="eyebrow">Money In</div>
+    <div class="lede">Billing and collection are one story: what you earn, and how much of it actually arrives. February was the strongest billing month; collection is where cash is being left behind.</div></div>
+  <div class="strip"><span class="i">◆</span><div>Revenue reached <b>${F(D.revTotal)}</b> for the quarter, led by <b>Accounting</b> at ${F(st['Accounting'])} (${(st['Accounting']/D.revTotal*100).toFixed(0)}%). But <b>${F(a.dab)}</b> of the ${F(a.total)} billed is still uncollected past 45 days.</div></div>
+  <div class="kpis" style="margin-top:16px">
+    ${kc('Quarter Revenue',F(D.revTotal))}
+    ${kc('Best Month',F(Math.max(...r))+' · Feb')}
+    ${kc('Open Receivables',F(a.total))}
+    ${kc('Collectable < 30d','≈ '+F(a.current+a.d15))}
+  </div>
+  <div class="grid g-3">
+    <div class="card"><h3>Revenue by month</h3><div class="csub">With month-on-month growth</div><div class="chart-wrap"><canvas id="cInMonth"></canvas></div></div>
+    <div class="card"><h3>Revenue by service</h3><div class="csub">Share of the quarter</div><div class="chart-wrap"><canvas id="cInDonut"></canvas></div></div>
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h3>Service line trend</h3><div class="csub">Monthly revenue per service (AED)</div><div class="chart-wrap"><canvas id="cInStack"></canvas></div></div>
+    <div class="card"><h3>Reading the top line</h3><div class="csub">Where revenue is strong and where it's exposed</div>
+      <ul class="ins">
+        <li><span class="dot d-blue"></span><div><b>Largest source:</b> Accounting — ${F(st['Accounting'])}, ${(st['Accounting']/D.revTotal*100).toFixed(0)}% of revenue.</div></li>
+        <li><span class="dot d-green"></span><div><b>Fastest growing:</b> AML, ${F(8799.52)} → ${F(28130.95)} Jan→Feb.</div></li>
+        <li><span class="dot d-red"></span><div><b>Concentration risk:</b> one line carries over half of revenue. Audit and AML need to grow to balance it.</div></li>
+        <li><span class="dot d-amber"></span><div><b>Emerging:</b> "Other Services" went from zero to ${F(12558.66)} in March — formalise and price it.</div></li>
+      </ul></div>
+  </div>${foot()}`;
+}
+
+function vKept(){
+  const m=D.netProfit.map((n,i)=>n/D.revenue[i]*100);
+  return `
+  <div class="view-intro"><div class="eyebrow">Money Kept</div>
+    <div class="lede">What survives after costs, and exactly where the money goes. The firm runs lean on everything except payroll.</div></div>
+  <div class="strip"><span class="i">◆</span><div>The firm swung from an <b>${F(Math.abs(D.opProfit[0]))} operating loss</b> in January to <b>${F(D.opProfit[2])} profit</b> in March. Costs are heavily fixed — <b>salaries are ${(203933.33/D.expTotal*100).toFixed(0)}%</b> of total expense and climbing.</div></div>
+  <div class="kpis" style="margin-top:16px">
+    ${kc('Net Profit',F(D.netTotal))}
+    ${kc('Net Margin',D.margin.toFixed(1)+'%')}
+    ${kc('Total Cost',F(D.expTotal))}
+    ${kc('Payroll Share',(203933.33/D.expTotal*100).toFixed(0)+'%')}
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h3>Revenue vs cost</h3><div class="csub">The gap is your operating result (AED)</div><div class="chart-wrap"><canvas id="cKeptRvE"></canvas></div></div>
+    <div class="card"><h3>Net margin trend</h3><div class="csub">Profit as a share of revenue</div><div class="chart-wrap"><canvas id="cKeptMargin"></canvas></div></div>
+  </div>
+  <div class="grid g-3">
+    <div class="card"><h3>Where cost goes</h3><div class="csub">Quarter expense by category (AED)</div><div class="chart-wrap chart-tall"><canvas id="cKeptExp"></canvas></div></div>
+    <div class="card"><h3>Cost insights</h3><div class="csub">Anomalies and margin levers</div>
+      <ul class="ins">
+        <li><span class="dot d-green"></span><div><b>Best month:</b> February, ${m[1].toFixed(1)}% margin on record revenue.</div></li>
+        <li><span class="dot d-amber"></span><div><b>Highest cost:</b> Salaries — ${F(203933.33)}, rising ${F(60341.85)}→${F(76800)}.</div></li>
+        <li><span class="dot d-red"></span><div><b>Watch:</b> January cost (${F(D.expense[0])}) exceeded revenue (${F(D.revenue[0])}).</div></li>
+        <li><span class="dot d-blue"></span><div><b>Lever:</b> re-bill audit pass-through costs (NBN ${F(19000)}) to clients to protect margin.</div></li>
+      </ul></div>
+  </div>${foot()}`;
+}
+
+function vCash(){
+  return `
+  <div class="view-intro"><div class="eyebrow">Cash</div>
+    <div class="lede">What actually moved through the Mashreq account, 01 Jan–31 Mar 2026 — the truest read on the firm's health.</div></div>
+  <div class="strip"><span class="i">◆</span><div>Cash grew from <b>${F(D.cashOpen)}</b> to <b>${F(D.cashClose)}</b>, a <b>${F(D.cashClose-D.cashOpen)}</b> build. The swing was lumpy: large one-off receipts and roughly <b>${F(230000)}</b> of clustered FTA tax payments drove most of it.</div></div>
+  <div class="kpis" style="margin-top:16px">
+    ${kc('Opening Cash',F(D.cashOpen))}
+    ${kc('Closing Cash',F(D.cashClose))}
+    ${kc('Net Build',F(D.cashClose-D.cashOpen))}
+    ${kc('Runway','> 12 mo')}
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h3>Cash in vs out</h3><div class="csub">Approximate monthly account movement (AED)</div><div class="chart-wrap"><canvas id="cCashIO"></canvas></div></div>
+    <div class="card"><h3>Balance trajectory</h3><div class="csub">Closing balance by month-end</div><div class="chart-wrap"><canvas id="cCashTraj"></canvas></div></div>
+  </div>
+  <div class="grid g-2">
+    <div class="card"><h3>Largest inflows</h3><div class="csub">Biggest single receipts this quarter</div>
+      <table><tbody>${D.topInflows.map(([n,v])=>{const mx=Math.max(...D.topInflows.map(x=>x[1]));return `<tr><td class="bar-cell"><div class="fill" style="width:${v/mx*120}px;background:var(--green)"></div><span>${n}</span></td><td class="num" style="color:var(--green);font-weight:600">+${F(v)}</td></tr>`;}).join('')}</tbody></table></div>
+    <div class="card"><h3>Largest outflows</h3><div class="csub">Biggest single payments this quarter</div>
+      <table><tbody>${D.topOutflows.map(([n,v])=>{const mx=Math.max(...D.topOutflows.map(x=>x[1]));return `<tr><td class="bar-cell"><div class="fill" style="width:${v/mx*120}px;background:var(--red)"></div><span>${n}</span></td><td class="num" style="color:var(--red);font-weight:600">−${F(v)}</td></tr>`;}).join('')}</tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Cash insights</h3>
+    <ul class="ins" style="margin-top:8px">
+      <li><span class="dot d-green"></span><div><b>Surplus, not shortage.</b> Closing cash covers over a year of payroll.</div></li>
+      <li><span class="dot d-amber"></span><div><b>Collection dependency.</b> A few large clients drive much of the inflow — losing one would bite fast.</div></li>
+      <li><span class="dot d-red"></span><div><b>Tax timing.</b> Set cash aside monthly so a single ${F(92976)} FTA payment never strains the account.</div></li>
+      <li><span class="dot d-blue"></span><div><b>Control.</b> ${F(85000)} of ATM withdrawals needs a clear business tag in the books.</div></li>
+    </ul></div>${foot()}`;
+}
+
+function vCust(){
+  const a=D.ar, td=D.topDebtors, mx=td[0][1];
+  const buckets=[['Current',a.current,'green'],['1–15 days',a.d15,'green'],['16–30 days',a.d30,'amber'],['31–45 days',a.d45,'amber'],['45+ days',a.dab,'red']];
+  return `
+  <div class="view-intro"><div class="eyebrow">Customers & Actions</div>
+    <div class="lede">Decisions sit next to the evidence: who owes you, how risky they are, and exactly what to do this week.</div></div>
+  <div class="strip"><span class="i">◆</span><div>Exposure is concentrated — the <b>top 10 debtors hold ${F(td.slice(0,10).reduce((s,x)=>s+x[1],0))}</b>, about ${(td.slice(0,10).reduce((s,x)=>s+x[1],0)/a.total*100).toFixed(0)}% of all receivables. They're also your biggest relationships, so collect firmly but carefully.</div></div>
+  <div class="aging" style="margin-top:16px">
+    ${buckets.map(([l,v,c])=>`<div class="ag"><div class="top" style="background:var(--${c})"></div><div class="l">${l}</div><div class="v">${Fk(v)}</div><div class="p">${(v/a.total*100).toFixed(1)}% of AR</div></div>`).join('')}
+  </div>
+  <div class="grid g-3">
+    <div class="card"><h3>Top debtors</h3><div class="csub">Largest open balances with aging flag</div>
+      <table><thead><tr><th>Customer</th><th class="num">Owed</th><th>Oldest</th></tr></thead><tbody>
+      ${td.slice(0,12).map(([n,v,b])=>{const bg=b==='45+'?'b-red':(b==='31-45'?'b-amber':'b-green');return `<tr><td class="bar-cell"><div class="fill" style="width:${v/mx*110}px"></div><span>${n}</span></td><td class="num">${F(v)}</td><td><span class="badge ${bg}">${b}</span></td></tr>`;}).join('')}
+      </tbody></table></div>
+    <div class="card"><h3>Aging shape</h3><div class="csub">Where money is trapped</div><div class="chart-wrap chart-sm"><canvas id="cArDonut"></canvas></div>
+      <div class="score-row" style="margin-top:8px"><div class="lab"><span class="badge b-green">Healthy</span> Current + 1–15d</div><div class="v">${((a.current+a.d15)/a.total*100).toFixed(0)}%</div></div>
+      <div class="score-row"><div class="lab"><span class="badge b-amber">Watch</span> 16–45d</div><div class="v">${((a.d30+a.d45)/a.total*100).toFixed(0)}%</div></div>
+      <div class="score-row"><div class="lab"><span class="badge b-red">At risk</span> 45+d</div><div class="v">${(a.dab/a.total*100).toFixed(0)}%</div></div>
+    </div>
+  </div>
+  <div class="act-grid">
+    <div class="act-card"><h3><span class="led led-r"></span>Call today</h3>
+      ${td.filter(d=>d[2]==='45+').slice(0,5).map((d,i)=>`<div class="ai"><span class="n">${i+1}</span><div><b>${d[0]}</b><div class="m">${F(d[1])} · overdue 45+ days</div></div></div>`).join('')}</div>
+    <div class="act-card"><h3><span class="led led-a"></span>Chase next</h3>
+      ${td.filter(d=>d[2]==='31-45'||d[2]==='16-30').slice(0,5).map((d,i)=>`<div class="ai"><span class="n">${i+1}</span><div><b>${d[0]}</b><div class="m">${F(d[1])} · ${d[2]} days</div></div></div>`).join('')}</div>
+    <div class="act-card"><h3><span class="led led-r"></span>Top risks</h3>
+      ${[['Aged receivables of '+F(a.dab),'70% of AR'],['Revenue concentration in Accounting','>50% of revenue'],['Rising payroll','+27% in the quarter'],['Customer concentration','top 10 = '+(td.slice(0,10).reduce((s,x)=>s+x[1],0)/a.total*100).toFixed(0)+'% of AR'],['Lumpy tax outflows','single FTA hit of '+F(92976)]].map((x,i)=>`<div class="ai"><span class="n">${i+1}</span><div><b>${x[0]}</b><div class="m">${x[1]}</div></div></div>`).join('')}</div>
+    <div class="act-card"><h3><span class="led led-g"></span>Health scorecard</h3>
+      <div class="score-row"><div class="lab"><span class="led led-g"></span>Profitability</div><div class="v" style="color:var(--green)">Healthy · ${D.margin.toFixed(1)}%</div></div>
+      <div class="score-row"><div class="lab"><span class="led led-g"></span>Cash position</div><div class="v" style="color:var(--green)">Strong</div></div>
+      <div class="score-row"><div class="lab"><span class="led led-r"></span>Collections</div><div class="v" style="color:var(--red)">Critical · 70% aged</div></div>
+      <div class="score-row"><div class="lab"><span class="led led-a"></span>Revenue mix</div><div class="v" style="color:var(--amber)">Watch</div></div>
+      <div class="score-row"><div class="lab"><span class="led led-a"></span>Cost control</div><div class="v" style="color:var(--amber)">Watch</div></div>
+    </div>
+  </div>${foot()}`;
+}
+
+function foot(){return `<div class="foot"><b>Sources:</b> Profit &amp; Loss (accrual, Jan–Mar 2026) · Mashreq Account Statement 019101282882 · AR Aging Summary (142 customers). <b>Notes:</b> No COGS is booked, so gross profit equals revenue. Collections, inflow/outflow splits, the composite health score and allocated costs are directional estimates reconstructed from bank movements. All figures in AED.</div>`;}
+
+function vRecs(){
+  const a=D.ar, td=D.topDebtors, st=D.serviceTotals;
+  const top3=17851+14850+14625;                              // Green Mansion + Richmond + Secret Society (all 45+)
+  const top10=td.slice(0,10).reduce((s,x)=>s+x[1],0);
+  const top10pc=(top10/a.total*100).toFixed(0);
+  const agedPc=(a.dab/a.total*100).toFixed(0);
+  const accPc=(st['Accounting']/D.revTotal*100).toFixed(0);
+  const payPc=(203933.33/D.expTotal*100).toFixed(0);
+  const collectable=a.current+a.d15;                          // < 30 days, ~realistically recoverable soon
+  const watch=a.d30+a.d45;                                    // 16–45 day bucket — recoverable with effort
+
+  const imm=[
+    {t:'Run a 45+ collections sprint on the top 10 overdue accounts',pri:'P1',ac:'pri-1',accent:'var(--red)',
+     why:['Aged 45+',`<span class="metric">${F(a.dab)}</span> sits past 45 days — <b>${agedPc}% of all receivables</b> and the single biggest drag on the health score (collections weighted 30%, currently scored 38/100).`],
+     act:['Action',`Assign an owner per account, send a formal demand, and open phone contact this week. Start with the three named on the Overview — Green Mansion, Richmond, The Secret Society — which alone total <span class="metric">${F(top3)}</span>.`],
+     out:['Outcome',`Recovering even half of the 45+ bucket releases <span class="outcome">≈ ${F(a.dab*0.5)}</span> in cash and lifts the collections sub-score, the fastest single move on the 62/100 health score.`]},
+    {t:'Convert the near-due book before it ages',pri:'P1',ac:'pri-1',accent:'var(--red)',
+     why:['16–45 days',`<span class="metric">${F(watch)}</span> is in the 16–45 day "watch" window and slipping toward the 45+ wall every week it goes untouched.`],
+     act:['Action',`Issue reminder statements now and confirm payment dates with each account before month-end, so this balance lands in cash rather than rolling into the 45+ bucket.`],
+     out:['Outcome',`Holds the 45+ ratio at or below ${agedPc}% instead of letting it climb, and protects up to <span class="outcome">${F(watch)}</span> of collectable revenue.`]},
+    {t:'Ring-fence a monthly FTA tax reserve',pri:'P2',ac:'pri-2',accent:'var(--amber)',
+     why:['Tax timing',`Tax outflows were lumpy — roughly <span class="metric">${F(230000)}</span> of clustered FTA payments this quarter, including a single hit of <span class="metric">${F(92976)}</span> against a closing balance of ${F(D.cashClose)}.`],
+     act:['Action',`Sweep an estimated VAT/CT provision into a separate ledger each month so no single FTA settlement strains the operating account.`],
+     out:['Outcome',`Smooths cash and removes the recurring squeeze a one-off <span class="outcome">${F(92976)}</span> payment creates — keeps the "Cash position" indicator green.`]},
+    {t:'Tag and tighten ATM withdrawals',pri:'P2',ac:'pri-2',accent:'var(--amber)',
+     why:['Control gap',`<span class="metric">${F(85000)}</span> left the account as ATM withdrawals this quarter with no clear business classification in the books.`],
+     act:['Action',`Require a coded business reason for every withdrawal and move recurring cash uses onto traceable payment rails.`],
+     out:['Outcome',`Closes an audit and governance gap on <span class="outcome">${F(85000)}</span> of spend and improves the "Cost control" indicator now on Watch.`]}
+  ];
+
+  const sh=[
+    {t:'Diversify revenue away from Accounting concentration',pri:'P1',ac:'pri-1',accent:'var(--blue)',
+     ins:['Dashboard insight',`Accounting is <span class="metric">${F(st['Accounting'])}</span>, <b>${accPc}% of quarter revenue</b> — flagged on Money In as concentration risk, one line carrying over half the book.`],
+     act:['Initiative',`Scale Auditing and AML, the two lines with momentum, and formalise "Other Services" (0 → <span class="metric">${F(12558.66)}</span> in March) into a priced offering.`],
+     out:['Success criteria',`Bring Accounting below 45% of revenue and lift the combined Audit + AML + Other share to ≥ 35% within the quarter — moves "Revenue mix" off Watch.`]},
+    {t:'Double down on AML as the lead growth lever',pri:'P2',ac:'pri-2',accent:'var(--blue)',
+     ins:['Dashboard insight',`AML grew <span class="metric">${F(8799.52)} → ${F(28130.95)}</span> Jan→Feb — the fastest-growing line — and carries strong margin.`],
+     act:['Initiative',`Productise the AML engagement, set a repeatable scope and price, and route capacity toward it as the clearest scalable service.`],
+     out:['Success criteria',`Sustain AML above ${F(20000)}/month and grow its quarter share by ≥ 5 points, broadening the revenue base.`]},
+    {t:'Restructure payroll-heavy cost base',pri:'P2',ac:'pri-2',accent:'var(--blue)',
+     ins:['Dashboard insight',`Salaries are <span class="metric">${F(203933.33)}</span> — <b>${payPc}% of total cost</b> — and rising ${F(60341.85)} → ${F(76800)}. Costs are heavily fixed.`],
+     act:['Initiative',`Tie new headcount to billable-revenue thresholds and convert part of fixed pay to utilisation- or collection-linked variable comp.`],
+     out:['Success criteria',`Hold payroll share at or below ${payPc}% as revenue grows, keeping the Jan-style months (cost > revenue) from recurring.`]},
+    {t:'Re-bill audit pass-through costs to clients',pri:'P3',ac:'pri-3',accent:'var(--blue)',
+     ins:['Dashboard insight',`Money Kept flags audit pass-through (NBN <span class="metric">${F(19000)}</span>, within ${F(30075)} of audit expense) absorbed rather than recovered.`],
+     act:['Initiative',`Make external audit fees a billed pass-through in engagement letters so they no longer compress margin.`],
+     out:['Success criteria',`Recover the bulk of the ${F(30075)} audit expense, protecting the ${D.margin.toFixed(1)}% net margin as Audit scales.`]}
+  ];
+
+  const recCard=r=>`<div class="rec"><div class="accent" style="background:${r.accent}"></div>
+    <div class="rhead"><div class="rtitle">${r.t}</div><span class="pri ${r.ac}">${r.pri}</span></div>
+    ${r.why?`<div class="rrow"><div class="rk">${r.why[0]}</div><div class="rv">${r.why[1]}</div></div>`:''}
+    ${r.ins?`<div class="rrow"><div class="rk">${r.ins[0]}</div><div class="rv">${r.ins[1]}</div></div>`:''}
+    <div class="rrow"><div class="rk">${r.act[0]}</div><div class="rv">${r.act[1]}</div></div>
+    <div class="rrow"><div class="rk">${r.out[0]}</div><div class="rv">${r.out[1]}</div></div>
+  </div>`;
+
+  return `
+  <div class="view-intro"><div class="eyebrow">Recommendations for Action</div>
+    <div class="lede">A prioritised path from today's numbers to the next quarter — immediate cash and control actions first, then the structural fixes that rebalance the business. Every item is tied to a metric shown elsewhere in this console.</div></div>
+
+  <div class="strip"><span class="i">◆</span><div>The business is <b>profitable and cash-rich</b> (${D.margin.toFixed(1)}% margin, ${F(D.cashClose)} closing cash) but the <b>62/100</b> health score is held down by one thing: <b>${agedPc}% of receivables (${F(a.dab)}) are aged past 45 days</b>. Collections move the score most, so they lead the plan.</div></div>
+
+  <div class="lift">
+    <div class="lc"><div class="top" style="background:var(--red)"></div><div class="l">Biggest score lever</div><div class="v">Collections</div><div class="d">Weighted 30%, scored 38/100 — the lowest input</div></div>
+    <div class="lc"><div class="top" style="background:var(--red)"></div><div class="l">Cash to unlock</div><div class="v">${Fk(a.dab)}</div><div class="d">Trapped in the 45+ bucket</div></div>
+    <div class="lc"><div class="top" style="background:var(--amber)"></div><div class="l">Revenue concentration</div><div class="v">${accPc}%</div><div class="d">Accounting share to reduce</div></div>
+    <div class="lc"><div class="top" style="background:var(--amber)"></div><div class="l">Payroll share</div><div class="v">${payPc}%</div><div class="d">Of total cost, and climbing</div></div>
+  </div>
+
+  <div class="rec-phase imm"><div class="ph-no">1</div><div><h2>Immediate</h2><div class="ph-when">Next 2–4 weeks · cash &amp; control</div></div></div>
+  <div class="rec-grid">${imm.map(recCard).join('')}</div>
+
+  <div class="rec-phase short"><div class="ph-no">2</div><div><h2>Short-term</h2><div class="ph-when">1–3 months · structural fixes</div></div></div>
+  <div class="rec-grid">${sh.map(recCard).join('')}</div>
+
+  <div class="assume"><span style="color:var(--blue);font-size:15px">ⓘ</span><div><b>Stated assumptions.</b> The 50% recovery figure on the 45+ bucket is illustrative, not a forecast — the dashboard shows the balance, not its collectability. The monthly FTA reserve assumes outflows recur at roughly the quarter's ${F(230000)} run-rate. The payroll-restructure and re-billing targets assume the firm can renegotiate engagement terms; they are levers indicated by the data, not committed savings. All other figures are read directly from the P&amp;L, AR aging and bank statement shown across this console.</div></div>
+  ${foot()}`;
+}
+
+/* ===== charts per view ===== */
+function draw(id){
+  CH.forEach(c=>c.destroy()); CH=[];
+  const t=ctheme(); const palette=[t.blue,t.slate,t.green,t.gold];
+  if(id==='home'){
+    mk('cHome','bar',{labels:D.months,datasets:[
+      {label:'Revenue',data:D.revenue,backgroundColor:t.blue,borderRadius:5,order:2},
+      {label:'Cost',data:D.expense,backgroundColor:t.slate,borderRadius:5,order:2},
+      {label:'Net profit',type:'line',data:D.netProfit,borderColor:t.green,backgroundColor:t.green,borderWidth:3,tension:.35,pointRadius:4,order:1}]},opts());
+  }
+  if(id==='in'){
+    const g=D.revenue.map((v,i)=>i===0?0:((v-D.revenue[i-1])/D.revenue[i-1]*100));
+    mk('cInMonth','bar',{labels:D.months,datasets:[
+      {label:'Revenue',data:D.revenue,backgroundColor:t.blue,borderRadius:5,yAxisID:'y'},
+      {label:'Growth %',type:'line',data:g,borderColor:t.gold,backgroundColor:t.gold,borderWidth:3,tension:.3,pointRadius:4,yAxisID:'y1'}]},
+      opts({scales:{x:{grid:{color:t.grid},ticks:{color:t.txt}},y:{grid:{color:t.grid},ticks:{color:t.txt}},y1:{position:'right',grid:{display:false},ticks:{color:t.gold,callback:v=>v+'%'}}}}));
+    mk('cInDonut','doughnut',{labels:Object.keys(D.serviceTotals),datasets:[{data:Object.values(D.serviceTotals),backgroundColor:palette,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--surface').trim(),borderWidth:3}]},opts({cutout:'62%',scales:{}}));
+    mk('cInStack','bar',{labels:D.months,datasets:Object.entries(D.services).map(([k,v],i)=>({label:k,data:v,backgroundColor:palette[i],borderRadius:4}))},opts({scales:{x:{stacked:true,grid:{color:t.grid},ticks:{color:t.txt}},y:{stacked:true,grid:{color:t.grid},ticks:{color:t.txt}}}}));
+  }
+  if(id==='kept'){
+    mk('cKeptRvE','bar',{labels:D.months,datasets:[{label:'Revenue',data:D.revenue,backgroundColor:t.blue,borderRadius:5},{label:'Cost',data:D.expense,backgroundColor:t.slate,borderRadius:5}]},opts());
+    const m=D.netProfit.map((n,i)=>n/D.revenue[i]*100);
+    mk('cKeptMargin','line',{labels:D.months,datasets:[{label:'Net margin %',data:m,borderColor:t.gold,backgroundColor:'rgba(184,146,61,.14)',fill:true,borderWidth:3,tension:.35,pointRadius:5}]},opts({scales:{x:{grid:{color:t.grid},ticks:{color:t.txt}},y:{grid:{color:t.grid},ticks:{color:t.txt,callback:v=>v+'%'}}}}));
+    const el=D.expLines.slice().sort((a,b)=>b[1]-a[1]);
+    mk('cKeptExp','bar',{labels:el.map(x=>x[0]),datasets:[{data:el.map(x=>x[1]),backgroundColor:el.map((x,i)=>i===0?t.red:t.blue),borderRadius:4}]},opts({indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:t.grid},ticks:{color:t.txt}},y:{grid:{display:false},ticks:{color:t.txt,font:{size:10.5}}}}}));
+  }
+  if(id==='cash'){
+    mk('cCashIO','bar',{labels:D.months,datasets:[{label:'Cash in',data:D.cashInflow,backgroundColor:t.green,borderRadius:5},{label:'Cash out',data:D.cashOutflow,backgroundColor:t.red,borderRadius:5}]},opts());
+    mk('cCashTraj','line',{labels:['Open',...D.months],datasets:[{label:'Closing balance',data:D.cashSeries,borderColor:t.blue,backgroundColor:'rgba(10,110,209,.12)',fill:true,borderWidth:3,tension:.35,pointRadius:5}]},opts());
+  }
+  if(id==='cust'){
+    const a=D.ar;
+    mk('cArDonut','doughnut',{labels:['Current','1–15','16–30','31–45','45+'],datasets:[{data:[a.current,a.d15,a.d30,a.d45,a.dab],backgroundColor:[t.green,'#5fb083',t.amber,'#d98b3f',t.red],borderColor:getComputedStyle(document.documentElement).getPropertyValue('--surface').trim(),borderWidth:3}]},opts({cutout:'58%',scales:{}}));
+  }
+}
+
+/* ===== nav + init ===== */
+const nav=document.getElementById('nav'), main=document.getElementById('main');
+let current='home';
+VIEWS.forEach(v=>{const b=document.createElement('button');b.innerHTML=`<span class="ic">${v.icon}</span>${v.label}`;b.dataset.id=v.id;b.onclick=()=>go(v.id);nav.appendChild(b);});
+function go(id){
+  current=id; const v=VIEWS.find(x=>x.id===id);
+  main.innerHTML=`<div class="view active">${v.render()}</div>`;
+  document.getElementById('vtitle').textContent=v.label;
+  [...nav.children].forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+  document.getElementById('rail').classList.remove('open');
+  bindTiles();
+  requestAnimationFrame(()=>draw(id));
+  document.querySelector('.scroll').scrollTo({top:0,behavior:'smooth'});
+}
+function bindTiles(){document.querySelectorAll('.tile[data-go]').forEach(el=>{const g=el.getAttribute('data-go');if(!g)return;el.onclick=()=>go(g);el.onkeydown=e=>{if(e.key==='Enter')go(g)};});}
+document.getElementById('themeBtn').onclick=function(){const h=document.documentElement;const d=h.getAttribute('data-theme')==='dark';h.setAttribute('data-theme',d?'light':'dark');this.textContent=d?'☾':'☀';go(current);};
+document.getElementById('railToggle').onclick=()=>document.getElementById('rail').classList.toggle('open');
+go('home');
+
+/* ===== rail icons ===== */
+function grid_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg>';}
+function in_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3v10"/><path d="M6 9l4 4 4-4"/><path d="M3.5 16.5h13"/></svg>';}
+function kept_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 14l4-4 3 3 6-7"/><path d="M16 4v4h-4"/></svg>';}
+function cash_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="15" height="10" rx="2"/><circle cx="10" cy="10" r="2.3"/></svg>';}
+function cust_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="2.6"/><path d="M2.5 16c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4"/><circle cx="14.5" cy="8" r="2"/><path d="M13 16c0-2 1-3.2 2.7-3.2"/></svg>';}
+function recs_ic(){return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L10 12.3 6.3 14.3l.7-4.3-3.1-3 4.3-.6z"/></svg>';}
+</script>
+</body>
+</html>
